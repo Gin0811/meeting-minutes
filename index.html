@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自動議事録作成アプリ</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 20px;
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .icon {
+            width: 40px;
+            height: 40px;
+            background: #667eea;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+        }
+
+        h1 {
+            color: #333;
+            font-size: 28px;
+        }
+
+        .description {
+            color: #666;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .settings {
+            background: #f7f9fc;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .settings h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            color: #555;
+            font-weight: 500;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        textarea {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e1e8ed;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 200px;
+            font-family: inherit;
+        }
+
+        .char-count {
+            text-align: right;
+            color: #999;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status.processing {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .status-icon {
+            font-size: 20px;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(12, 84, 96, 0.3);
+            border-top-color: #0c5460;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .instructions {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .instructions h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 22px;
+        }
+
+        .instructions ol {
+            padding-left: 20px;
+        }
+
+        .instructions li {
+            color: #555;
+            line-height: 1.8;
+            margin-bottom: 12px;
+        }
+
+        .instructions strong {
+            color: #667eea;
+        }
+
+        .hint {
+            background: #e8f4f8;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #667eea;
+        }
+
+        .hint strong {
+            color: #667eea;
+        }
+
+        details {
+            cursor: pointer;
+        }
+
+        summary {
+            font-weight: 600;
+            padding: 10px;
+            background: #f7f9fc;
+            border-radius: 5px;
+            margin-bottom: 10px;
+        }
+
+        summary:hover {
+            background: #eef2f7;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <div class="icon">📝</div>
+                <h1>自動議事録作成アプリ</h1>
+            </div>
+
+            <p class="description">
+                iPhoneのボイスメモから文字起こししたテキストを貼り付けてください。<br>
+                話者ごとに整理してNotionに自動保存します。
+            </p>
+
+            <div class="settings">
+                <details>
+                    <summary>⚙️ Notion API設定</summary>
+                    <div style="margin-top: 15px;">
+                        <div class="form-group">
+                            <label>Integration Token</label>
+                            <input type="password" id="notionToken" placeholder="ntn_..." value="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">
+                        </div>
+                        <div class="form-group">
+                            <label>データベースID</label>
+                            <input type="text" id="databaseId" placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" value="2bcb20f428de80a3849efc2170801d1e">
+                        </div>
+                    </div>
+                </details>
+            </div>
+
+            <div class="form-group">
+                <label>📄 文字起こしテキスト</label>
+                <textarea id="transcript" placeholder="ここに文字起こしテキストを貼り付けてください...
+
+例:
+いたち: 俺とおこじょの努力があ!
+美津之銀: 笑った"></textarea>
+                <div class="char-count"><span id="charCount">0</span> 文字</div>
+            </div>
+
+            <button id="saveButton" onclick="saveToNotion()">
+                <span>✈️</span>
+                <span>議事録をNotionに保存</span>
+            </button>
+
+            <div id="status" style="display: none;"></div>
+        </div>
+
+        <div class="instructions">
+            <h2>📖 使い方</h2>
+            <ol>
+                <li><strong>iPhoneのボイスメモで録音</strong></li>
+                <li><strong>ボイスメモの文字起こし機能</strong>からテキストをコピー</li>
+                <li>上のテキストボックスに貼り付け</li>
+                <li>「議事録をNotionに保存」ボタンをクリック</li>
+                <li>自動で話者ごとに整理されてNotionに保存されます</li>
+            </ol>
+
+            <div class="hint">
+                <strong>💡 ヒント:</strong> 「話者名: 発言内容」の形式で入力すると、自動的に話者ごとに整理されます。
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const transcriptEl = document.getElementById('transcript');
+        const charCountEl = document.getElementById('charCount');
+        const statusEl = document.getElementById('status');
+        const saveButton = document.getElementById('saveButton');
+
+        // 文字数カウント
+        transcriptEl.addEventListener('input', () => {
+            charCountEl.textContent = transcriptEl.value.length;
+        });
+
+        function createSimpleSummary(text) {
+            const lines = text.split('\n').filter(line => line.trim());
+            const firstLine = lines[0] || text.substring(0, 50);
+            const title = firstLine.length > 20 ? firstLine.substring(0, 20) + '...' : firstLine;
+            
+            // 話者ごとに整理
+            const speakers = {};
+            lines.forEach(line => {
+                const match = line.match(/^(.+?)[:：]\s*(.+)/);
+                if (match) {
+                    const speaker = match[1].trim();
+                    const content = match[2].trim();
+                    if (!speakers[speaker]) {
+                        speakers[speaker] = [];
+                    }
+                    speakers[speaker].push(content);
+                }
+            });
+            
+            let content = '## 会話内容\n\n';
+            Object.keys(speakers).forEach(speaker => {
+                content += `**${speaker}:**\n`;
+                speakers[speaker].forEach(statement => {
+                    content += `- ${statement}\n`;
+                });
+                content += '\n';
+            });
+            
+            if (Object.keys(speakers).length === 0) {
+                content = text;
+            }
+            
+            return { title, content };
+        }
+
+        function showStatus(type, message) {
+            statusEl.style.display = 'flex';
+            statusEl.className = 'status ' + type;
+            
+            let icon = '';
+            if (type === 'success') icon = '✅';
+            else if (type === 'error') icon = '❌';
+            else if (type === 'processing') icon = '<div class="spinner"></div>';
+            
+            statusEl.innerHTML = `
+                <div class="status-icon">${icon}</div>
+                <span>${message}</span>
+            `;
+        }
+
+        async function saveToNotion() {
+            const transcript = transcriptEl.value.trim();
+            const notionToken = document.getElementById('notionToken').value.trim();
+            const databaseId = document.getElementById('databaseId').value.trim();
+
+            if (!transcript) {
+                showStatus('error', 'テキストを入力してください');
+                return;
+            }
+
+            if (!notionToken || !databaseId) {
+                showStatus('error', 'Notion APIの設定を確認してください');
+                return;
+            }
+
+            saveButton.disabled = true;
+            showStatus('processing', '議事録を保存中...');
+
+            try {
+                const { title, content } = createSimpleSummary(transcript);
+
+                const response = await fetch('https://api.notion.com/v1/pages', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${notionToken}`,
+                        'Content-Type': 'application/json',
+                        'Notion-Version': '2022-06-28',
+                    },
+                    body: JSON.stringify({
+                        parent: {
+                            database_id: databaseId
+                        },
+                        properties: {
+                            'タイトル': {
+                                title: [
+                                    {
+                                        text: {
+                                            content: title
+                                        }
+                                    }
+                                ]
+                            }
+                        },
+                        children: [
+                            {
+                                object: 'block',
+                                type: 'paragraph',
+                                paragraph: {
+                                    rich_text: [
+                                        {
+                                            type: 'text',
+                                            text: {
+                                                content: content.substring(0, 2000)
+                                            }
+                                        }
+                                    ]
+                                }
+                            }
+                        ]
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || errorData.code || `HTTPエラー: ${response.status}`);
+                }
+
+                showStatus('success', '議事録をNotionに保存しました！');
+                transcriptEl.value = '';
+                charCountEl.textContent = '0';
+
+                setTimeout(() => {
+                    statusEl.style.display = 'none';
+                }, 5000);
+
+            } catch (error) {
+                showStatus('error', `エラー: ${error.message}`);
+                console.error('詳細エラー:', error);
+            } finally {
+                saveButton.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
